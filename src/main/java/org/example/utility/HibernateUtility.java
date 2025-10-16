@@ -7,7 +7,7 @@ import org.hibernate.cfg.Configuration;
 
 public class HibernateUtility {
     private static final Logger logger = LogManager.getLogger(HibernateUtility.class);
-    private static final SessionFactory sessionFactory = buildSessionFactory();
+    private static SessionFactory sessionFactory;
 
     private static SessionFactory buildSessionFactory() {
         try {
@@ -20,10 +20,23 @@ public class HibernateUtility {
     }
 
     public static SessionFactory getSessionFactory() {
+        if (sessionFactory == null || sessionFactory.isClosed()) {
+            sessionFactory = buildSessionFactory();
+        }
         return sessionFactory;
     }
 
     public static void shutdown() {
         getSessionFactory().close();
     }
+
+    public static void setSessionFactory(SessionFactory newSessionFactory) {
+        if (sessionFactory != null && !sessionFactory.isClosed()) {
+            sessionFactory.close();
+        }
+        sessionFactory = newSessionFactory;
+    }
+
+
+
 }

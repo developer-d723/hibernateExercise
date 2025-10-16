@@ -4,6 +4,8 @@
 
 Приложение должно поддерживать базовые операции CRUD (Create, Read, Update, Delete) над сущностью User.
 
+### Добавлено ###
+
 Написать юнит-тесты и интеграционные тесты для user-service.
 
 Использовать JUnit 5, Mockito и Testcontainers.
