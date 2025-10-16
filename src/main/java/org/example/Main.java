@@ -3,6 +3,7 @@ package org.example;
 import org.example.dao.UserDao;
 import org.example.dao.UserDaoImpl;
 import org.example.entity.User;
+import org.example.service.UserService;
 import org.example.utility.HibernateUtility;
 
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.Scanner;
 
 public class Main {
     private static final UserDao userDao = new UserDaoImpl();
+    private static final UserService userService = new UserService(userDao);
     private static final Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
@@ -66,11 +68,13 @@ public class Main {
             int age = readIntInput();
             scanner.nextLine();
 
-            User newUser = new User(name, email, age);
-            userDao.save(newUser);
+            userService.createUser(name, email, age);
             System.out.println("User created successfully!");
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
+
             System.out.println("Error creating user: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("An unexpected error occurred: " + e.getMessage());
         }
     }
 
@@ -79,7 +83,7 @@ public class Main {
         long id = readLongInput();
         scanner.nextLine();
 
-        Optional<User> userOptional = userDao.findById(id);
+        Optional<User> userOptional = userService.findUserById(id);
         if (userOptional.isPresent()) {
             System.out.println("User found: " + userOptional.get());
         } else {
@@ -88,29 +92,25 @@ public class Main {
     }
 
     private static void updateUser() {
-        System.out.print("Enter user ID to update: ");
-        long id = readLongInput();
-        scanner.nextLine();
-
-        Optional<User> userOptional = userDao.findById(id);
-        if (userOptional.isPresent()) {
-            User user = userOptional.get();
-            System.out.print("Enter new name (current is " + user.getName() + "): ");
-            user.setName(scanner.nextLine());
-            System.out.print("Enter new email (current is " + user.getEmail() + "): ");
-            user.setEmail(scanner.nextLine());
-            System.out.print("Enter new age (current is " + user.getAge() + "): ");
-            user.setAge(readIntInput());
+        try {
+            System.out.print("Enter user ID to update: ");
+            long id = readLongInput();
             scanner.nextLine();
 
-            try {
-                userDao.update(user);
-                System.out.println("User updated successfully!");
-            } catch (Exception e) {
-                System.out.println("Error updating user: " + e.getMessage());
-            }
-        } else {
-            System.out.println("User with ID " + id + " not found.");
+            System.out.print("Enter new name: ");
+            String newName = scanner.nextLine();
+            System.out.print("Enter new email: ");
+            String newEmail = scanner.nextLine();
+            System.out.print("Enter new age: ");
+            int newAge = readIntInput();
+            scanner.nextLine();
+
+            userService.updateUser(id, newName, newEmail, newAge);
+            System.out.println("User updated successfully!");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error updating user: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("An unexpected error occurred: " + e.getMessage());
         }
     }
 
@@ -118,22 +118,16 @@ public class Main {
         System.out.print("Enter user ID to delete: ");
         long id = readLongInput();
         scanner.nextLine();
-
-        Optional<User> userOptional = userDao.findById(id);
-        if (userOptional.isPresent()) {
-            try {
-                userDao.delete(userOptional.get());
-                System.out.println("User deleted successfully.");
-            } catch (Exception e) {
-                System.out.println("Error deleting user: " + e.getMessage());
-            }
+        boolean isDeleted = userService.deleteUser(id);
+        if (isDeleted) {
+            System.out.println("User deleted successfully.");
         } else {
             System.out.println("User with ID " + id + " not found.");
         }
     }
 
     private static void findAllUsers() {
-        List<User> users = userDao.findAll();
+        List<User> users = userService.findAllUsers();
         if (users.isEmpty()) {
             System.out.println("No users found.");
         } else {
